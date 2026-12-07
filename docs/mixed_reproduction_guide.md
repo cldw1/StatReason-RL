@@ -1,31 +1,45 @@
-# 正式混合数据实验复现与代码导航
+# 项目安装、训练与复现指南
 
-适用版本：2026-12-05 已完成并冻结的 Qwen2.5-1.5B-Instruct 实验。主结论见 [README](../README.md) 和 [最终报告](../reports/gsm8k_reproduction/final_frozen_evaluation.md)。历史 0.6B/SFT 与单 GSM8K 先导实验见 [历史 README](../README.history.md)，不要混用实验身份或指标。
+本指南覆盖环境配置、数据工程、模型初始化、奖励验证、GRPO/DAPO 训练、机制消融以及独立评估。项目概览见 [README](../README.md)，独立评估结果见 [实验报告](../reports/gsm8k_reproduction/final_frozen_evaluation.md)。
 
 ## 1. 环境与数据准备
 
-原环境为 Windows + RTX 5060 Laptop 8GB，训练端依赖见 `requirements.lock.windows-py313-cu128.txt`，版本要求由各阶段脚本核验。原本地模型缓存为 `D:/AIModels/HuggingFace`；基础模型固定 revision `989aa7980e4cf806f80c7fef2b1adb7bc71aa306`，不得为了通过历史审计而替换权重、手改哈希或删除冻结设计。
+运行环境为 Windows + RTX 5060 Laptop 8GB，训练依赖见 `requirements.lock.windows-py313-cu128.txt`。默认本地模型缓存为 `D:/AIModels/HuggingFace`，可按机器环境配置。Qwen2.5-1.5B-Instruct 固定 revision `989aa7980e4cf806f80c7fef2b1adb7bc71aa306`；训练和评估入口核验模型与数据指纹。
 
-下列命令面向新环境准备或独立复现实验；已有完整本地结果的用户无需再次运行。先恢复与导出环境一致的包版本，按 [基础环境指南](training_guide.md) 安装 CUDA/PyTorch 与其余依赖。新环境的完整轨迹重建可能受硬件、依赖和历史产物限制，不保证跨机器逐位一致。
+下列命令面向环境准备与独立复现实验，已有完整产物无需重复运行。先安装对应 CUDA 的 PyTorch wheel，再安装锁定依赖并核验训练环境。跨机器复现不保证逐位一致。
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cu128
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe scripts/01_check_env.py --require-training-stack
 .\.venv\Scripts\python.exe scripts/03_prepare_data.py --statistics none --gsm8k
 .\.venv\Scripts\python.exe scripts/43_reproduce_gsm8k.py prepare-model --profile pilot
 ```
 
-GSM8K 数据文件必须与 `configs/gsm8k_reproduction.json` 锁定的 RL/validation 数据指纹相符。正式混合池还依赖先前 GSM8K 实验的三个真实开发题面板（用于排除此前使用过的开发题）。这些是先导结果，不是正式测试。
+### 模型初始化与 SFT
 
-| 先导产物（仓库本地路径） | 原始入口或说明 |
+模型加载、Tokenizer、LoRA 和 SFT 模块支持单独训练。`configs/model.yaml`、`configs/sft_local.yaml` 配置的 Qwen3-0.6B SFT 路径可用于学习监督微调、assistant-only loss 与 adapter 导出，调用如下：
+
+```powershell
+.\.venv\Scripts\python.exe scripts/03_prepare_data.py --statistics full --gsm8k
+.\.venv\Scripts\python.exe scripts/05_train_sft.py --config configs/sft_local.yaml
+```
+
+如使用自训练 SFT adapter 初始化 `07_train_grpo.py` 的 RL 路径，必须在对应配置中绑定实际导出的 adapter 路径和哈希，以同一初始策略作为冻结参考。下文的混合数学 RL 实验直接使用 Qwen2.5-1.5B-Instruct，不依赖 Qwen3 的 SFT adapter，两条路径的模型和结果分别核验。
+
+### 奖励验证与训练数据准备
+
+GSM8K 数据文件必须与 `configs/gsm8k_reproduction.json` 锁定的 RL/validation 数据指纹相符。为确保混合训练池与开发题面板隔离，`56_prepare_mixed_pool.py` 依赖三套开发题面板的实际预测记录。它们不属于独立正式测试。
+
+| 必需的开发面板产物（本地路径） | 生成入口 |
 |---|---|
-| `outputs/gsm8k_reproduction/pilot/evaluation/Base/predictions.jsonl` | `43_reproduce_gsm8k.py all --profile pilot`；[先导指南](../reports/gsm8k_reproduction/runbook.md) |
-| `outputs/grpo_zero_example_v1/probe/original/evaluation/Base/predictions.jsonl` | `47_grpo_zero_example.py probe`；[示例先导报告](../reports/gsm8k_reproduction/example_pilot_analysis.md) |
-| `outputs/gsm8k_reward_v2_mid_v1/v1/evaluation/Base/predictions.jsonl` | `51_run_reward_v2_mid.py run` 及其前序正式/奖励先导记录；[阶段历史](../reports/gsm8k_reproduction/reference_alignment_v2.md) |
+| `outputs/gsm8k_reproduction/pilot/evaluation/Base/predictions.jsonl` | `43_reproduce_gsm8k.py all --profile pilot` |
+| `outputs/grpo_zero_example_v1/probe/original/evaluation/Base/predictions.jsonl` | `47_grpo_zero_example.py probe` |
+| `outputs/gsm8k_reward_v2_mid_v1/v1/evaluation/Base/predictions.jsonl` | `51_run_reward_v2_mid.py run` |
 
-这些产物不能用空 JSONL、当前正式测试题或伪造的哈希替代。包含历史轨迹的原实验目录可直接继续；从零复现时需要按对应历史入口恢复前序实验（`49–51` 等存在各自验证依赖），或另立新版本、预先定义新的排除规则及评估协议。后一种情况不可称为对原冻结结果的逐位复现。
+按表中顺序准备输入，具体参数和校验要求可通过各入口的 `--help` 查询。这些依赖产物不能用空 JSONL、正式测试题或伪造的哈希替代。复现不同硬件或独立实验时，可另外冻结数据排除规则与评估协议，但不能将新实验视为原运行的逐位复现。
 
 Math-Verify 在独立 CPU 环境运行，避免干扰训练端依赖。在 MATH 原始训练数据审计后核对该环境版本与自检结果：
 
@@ -36,11 +50,11 @@ Math-Verify 在独立 CPU 环境运行，避免干扰训练端依赖。在 MATH 
 .\outputs\math_verify_env\Scripts\python.exe scripts/54_audit_math_verify.py audit
 ```
 
-`53` 只读取固定版本的七个 train parquet；`54` 先验证已知正/负例，再审计真实 gold 数学答案，不把符号技术错误计作答错。当前正式实验的 280 个校准 gold 全部自检通过。
+`53` 只读取固定版本的七个 train parquet；`54` 先验证已知正/负例，再审计真实 gold 数学答案，不把符号技术错误计作答错。实验的 280 个校准 gold 全部自检通过。可选 reasoning-gym 数据适配器使用单独环境，依赖在 `requirements.reasoning-gym-data.txt` 中固定；它不是混合 RL 实验的数据来源。
 
 ## 2. 实验运行顺序
 
-运行入口有严格前置依赖。`run` 可能耗时数小时并生成本地文件；对已有完整实验不应借运行命令删除或覆盖输出。各阶段会检查既有设计、依赖、数据、adapter 及训练记录；不符合时应查明差异，另存新实验身份。
+运行入口有严格前置依赖。`run` 可能耗时数小时并生成本地文件；完整产物可直接读取与审计。各环节检查设计、依赖、数据、adapter 和训练状态，变更配置后应使用独立实验标识。
 
 | 顺序 | `scripts/` 下的入口 | 目的 / 输出目录（`outputs/` 下，数据池除外） |
 |---|---|---|
@@ -48,7 +62,7 @@ Math-Verify 在独立 CPU 环境运行，避免干扰训练端依赖。在 MATH 
 | 2 | `56_prepare_mixed_pool.py prepare` | 生成 5,400 题 RL 池及 106 题开发池；`data/processed/statreason-mixed-v1` |
 | 3 | `57_smoke_mixed_grpo.py run` | 多题组真实 2 步冒烟；`mixed_grpo_smoke_v1` |
 | 4 | `58_train_mixed_mid.py run` | 50 步共同 GRPO 父检查点；`mixed_grpo_mid_v1` |
-| 5 | `59_run_mixed_dapo_budget.py run` | 等生成成本组合先导；`mixed_dapo_budget_v1` |
+| 5 | `59_run_mixed_dapo_budget.py run` | 等生成成本机制对照；`mixed_dapo_budget_v1` |
 | 6 | `60_train_mixed_reward_v2.py run` | 单独奖励版本对照；`mixed_reward_v2_v1` |
 | 7 | `61_evaluate_mixed_holdout.py run` | 用此前未使用的 53 道开发题比较候选；`mixed_holdout_v1` |
 | 8 | `62_scale_mixed_grpo.py run --target 100` | GRPO100；`mixed_grpo_scaled_v1/stage100` |
@@ -60,7 +74,7 @@ Math-Verify 在独立 CPU 环境运行，避免干扰训练端依赖。在 MATH 
 | 14 | `67_evaluate_frozen_gsm8k.py run --suite all` | GSM8K 官方 test 子集七策略；`frozen_gsm8k_test_v1` |
 | 15 | `68_evaluate_frozen_math.py run --suite all` | MATH 官方 test 子集七策略；`frozen_math_test_v1` |
 
-各行命令均在项目根目录使用 `.\.venv\Scripts\python.exe scripts/<入口>` 执行。具体 CLI 参数以脚本 `--help` 为准。50→100/200 继续训练时需要保留共同父 checkpoint-50 中的 adapter、optimizer、scheduler、RNG 与训练状态。以上顺序反映实际开发及校验链，`59` 与 `60` 是正式长程分支选择之前的先导，不计为最终七个策略。
+各行命令均在项目根目录使用 `.\.venv\Scripts\python.exe scripts/<入口>` 执行。具体 CLI 参数以脚本 `--help` 为准。50→100/200 继续训练需要共同父 checkpoint-50 中的 adapter、optimizer、scheduler、RNG 与训练状态。`59` 和 `60` 用于预算与奖励策略的开发集对照，不属于独立测试的七个策略。
 
 正式训练流程拥有共同采样、学习率、LoRA 与 KL 配方。动态分支替换全对/全错组时使用同数据域、同 MATH 难度候补；因此并非所有分支具有完全相同的实际题面或 Token 成本。合理的单机制比较应采用相同结束步数，并同时报告实际生成成本。
 
@@ -104,9 +118,9 @@ $math.completed | ConvertTo-Json -Depth 5
 
 已完成状态为两个 `all_complete = true`，各含七个策略、每题八抽。若需主动运行报告审计，`67` 和 `68` 均支持 `report`，需完整冻结输入及原始预测，且会写报告；不要将它等同于只读检查，也不要在没有原始产物的新克隆中尝试绕过前置校验。
 
-## 5. 实验冻结与发布边界
+## 5. 复现与实验约束
 
-- 正式结果已截止 2026-12-05。今后如需继续算法研究，预先准备新的开发/测试方案，不能基于本轮独立测试成绩反复调参后继续宣称独立测试。
+- 独立测试前冻结模型、评估规则和题面板；基于测试成绩调整训练后，应为新实验准备独立评估方案。
 - 数据、模型权重、完整轨迹、环境、逐题预测不随 Git 发布；代码、依赖、许可证、复现文档和汇总报告可独立阅读。公开汇总不代替原始证据。
-- 不移动训练入口或删除历史产物。冻结设计包含源码指纹，随意重构 `scripts/`、`src/` 会破坏原实验身份。
-- 从零手写 GRPO 的独立学习不同于此工程真实训练底座。完整 DAPO-style 不等于论文全部配置；正式实验没有证实全局准确率改善或生成成本下降。
+- 训练与评估需要可核验的源文件、数据、模型、检查点及逐题记录；公开仓库提供复现入口和汇总，不提供全部原始产物。
+- 完整 DAPO-style 保留共同 KL 用于控制变量，不等于论文全部配置；实验未证实全局准确率改善或生成成本下降。

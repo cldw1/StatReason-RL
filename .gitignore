@@ -41,29 +41,17 @@ dist/
 /docs/interview_guide.md
 /docs/study_roadmap.md
 
-# Local experiment history and delivery metadata (keep files on disk)
+# Local experimental records and unpublished materials
+/README.history.md
 /data/
 /outputs/
 /docs/*
-!/docs/architecture.md
-!/docs/data_and_verifier.md
-!/docs/grpo_dapo_protocol.md
-!/docs/grpo_explained.md
-!/docs/lora_sft_explained.md
-!/docs/model_and_evaluation.md
-!/docs/training_guide.md
+!/docs/mixed_reproduction_guide.md
 /reports/*
-!/reports/ablation_round1/
-/reports/ablation_round1/*
-!/reports/ablation_round1/final_report.md
-!/reports/ablation_round1/results.json
-!/reports/ablation_round1/acceptance.json
-!/reports/ablation_round1/ablation_summary.csv
-!/reports/ablation_round1/paired_comparisons.csv
-!/reports/ablation_round1/error_cases.jsonl
-!/reports/ablation_round1/figures/
-/reports/ablation_round1/figures/*
-!/reports/ablation_round1/figures/*.png
+/reports/ablation_round1/
+!/reports/gsm8k_reproduction/
+/reports/gsm8k_reproduction/*
+!/reports/gsm8k_reproduction/final_frozen_evaluation.md
 /src/evaluation/ablation_materials.py
 .cache/
 .huggingface/
@@ -81,65 +69,18 @@ AGENTS.md
 .agents/
 .codex/
 
-# Auditable open-source integration reports and provenance; raw runs stay local.
-!/reports/opensource_integration_audit.md
-!/reports/grpo_reproduction_report.md
-!/reports/data_reward_optimization.md
-!/reports/development_progress.md
+# Third-party provenance needed for licensing and source verification.
 !/reports/opensource_round1/
 /reports/opensource_round1/*
 !/reports/opensource_round1/source_manifest.json
-!/reports/opensource_round1/manual_handoff.md
-!/docs/opensource_integration_learning.md
 .venv-gym/
-
-!/reports/curriculum_round1/
-/reports/curriculum_round1/*
-!/reports/curriculum_round1/probe_analysis.md
-!/reports/curriculum_round1/stage_report.md
-!/reports/curriculum_round1/completed_analysis.md
-!/reports/curriculum_round1/figures/
-/reports/curriculum_round1/figures/*
-!/reports/curriculum_round1/figures/training_diagnostics.png
-!/reports/math_sft_round1/
-/reports/math_sft_round1/*
-!/reports/math_sft_round1/stage_report.md
-!/reports/math_sft_round1/manual_handoff.md
-!/reports/math_sft_round1/completed_analysis.md
-!/reports/math_sft_round1/figures/
-/reports/math_sft_round1/figures/*
-!/reports/math_sft_round1/figures/sft_diagnostics.png
 !/reports/reference_round1/
 /reports/reference_round1/*
-!/reports/reference_round1/stage_report.md
-!/reports/reference_round1/manual_handoff.md
 !/reports/reference_round1/source_manifest.json
 !/reports/reference_round1/upstream/
 /reports/reference_round1/upstream/*
 !/reports/reference_round1/upstream/upstream_reward.py
 !/reports/reference_round1/upstream/upstream_rollout.py
 !/reports/reference_round1/upstream/upstream_LICENSE.txt
-!/reports/gsm8k_reproduction/
-/reports/gsm8k_reproduction/*
-!/reports/gsm8k_reproduction/runbook.md
-!/reports/gsm8k_reproduction/local_results.md
-!/reports/gsm8k_reproduction/smoke_verification.json
-!/reports/gsm8k_reproduction/training.png
-!/reports/gsm8k_reproduction/pass_at_k.png
-!/reports/gsm8k_reproduction/pilot_analysis.md
-!/reports/gsm8k_reproduction/pilot_audit.json
-!/reports/gsm8k_reproduction/pilot_training.png
-!/reports/gsm8k_reproduction/pilot_pass_at_k.png
-!/reports/gsm8k_reproduction/grpo_zero_transfer.md
-!/reports/gsm8k_reproduction/grpo_zero_prompt_comparison.png
-!/reports/gsm8k_reproduction/grpo_zero_controls.png
-!/reports/gsm8k_reproduction/example_pilot_analysis.md
-!/reports/gsm8k_reproduction/example_pilot.png
-
-# Final mixed-data study: publish documentation and verified aggregate report only.
-!/docs/mixed_reproduction_guide.md
-!/reports/gsm8k_reproduction/reference_alignment_v2.md
-!/reports/gsm8k_reproduction/final_frozen_evaluation.md
-
 # Personal practice scripts are not part of the reproducible training project.
 /RL-learn/
