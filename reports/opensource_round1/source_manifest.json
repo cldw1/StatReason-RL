@@ -1,0 +1,124 @@
+{
+  "checked_at": "2026-11-18",
+  "strategy": "TRL remains the only optimizer/trainer backend; independent adaptations, no source copied from unlicensed reasoning-rl.",
+  "repositories": [
+    {
+      "repository": "huggingface/trl",
+      "revision": "v0.23.1",
+      "license": "Apache-2.0",
+      "files": [
+        {
+          "path": "trl/trainer/grpo_config.py",
+          "blob_sha": "b516b85840c02b64078526af89e31086e22bc921",
+          "url": "https://github.com/huggingface/trl/blob/v0.23.1/trl/trainer/grpo_config.py"
+        },
+        {
+          "path": "trl/trainer/grpo_trainer.py",
+          "blob_sha": "7c4e5d265bec323f7e8e1eb1657ae450fb4f5e4b",
+          "url": "https://github.com/huggingface/trl/blob/v0.23.1/trl/trainer/grpo_trainer.py"
+        },
+        {
+          "path": "LICENSE",
+          "blob_sha": "a98c551ed4f7ba78782da3c4f4c47ca6443592b9",
+          "url": "https://github.com/huggingface/trl/blob/v0.23.1/LICENSE"
+        }
+      ]
+    },
+    {
+      "repository": "vukrosic/reasoning-rl",
+      "revision": "1296e10a7b40d4de82565504a6cca025bb93d33e",
+      "license": "No root license found; reference ideas only",
+      "files": [
+        {
+          "path": "grpo_train.py",
+          "blob_sha": "8272cae2596bbc2859e63489f79949ec2e6966e3",
+          "url": "https://github.com/vukrosic/reasoning-rl/blob/1296e10a7b40d4de82565504a6cca025bb93d33e/grpo_train.py"
+        },
+        {
+          "path": "probe.py",
+          "blob_sha": "17ce3530a07b31d74cdf82f207512b637046052b",
+          "url": "https://github.com/vukrosic/reasoning-rl/blob/1296e10a7b40d4de82565504a6cca025bb93d33e/probe.py"
+        },
+        {
+          "path": "eval_gsm8k.py",
+          "blob_sha": "c7ea04ef784010227766f6ccac5e00910f16ea4d",
+          "url": "https://github.com/vukrosic/reasoning-rl/blob/1296e10a7b40d4de82565504a6cca025bb93d33e/eval_gsm8k.py"
+        },
+        {
+          "path": "README.md",
+          "blob_sha": "e9229a20ed2279fed15f0e9a7db407f1f3be1283",
+          "url": "https://github.com/vukrosic/reasoning-rl/blob/1296e10a7b40d4de82565504a6cca025bb93d33e/README.md"
+        }
+      ]
+    },
+    {
+      "repository": "datawhalechina/agentic-rl-lab",
+      "revision": "75fbe27f94593501bff5dbd4dd99998fc8e4d3b1",
+      "license": "Apache-2.0",
+      "files": [
+        {
+          "path": "experiments/dapo/train.py",
+          "blob_sha": "cf806a300a12329c2ffc3e0a96b033ce781f10cb",
+          "url": "https://github.com/datawhalechina/agentic-rl-lab/blob/75fbe27f94593501bff5dbd4dd99998fc8e4d3b1/experiments/dapo/train.py"
+        },
+        {
+          "path": "experiments/dapo/rollout.py",
+          "blob_sha": "55b7f22dac3c8d6a22cdcbc18a7cb2e3a5f381c5",
+          "url": "https://github.com/datawhalechina/agentic-rl-lab/blob/75fbe27f94593501bff5dbd4dd99998fc8e4d3b1/experiments/dapo/rollout.py"
+        },
+        {
+          "path": "experiments/dapo/reward.py",
+          "blob_sha": "dea42c1310109d9d604c59e02f3d9e443fa2ecd7",
+          "url": "https://github.com/datawhalechina/agentic-rl-lab/blob/75fbe27f94593501bff5dbd4dd99998fc8e4d3b1/experiments/dapo/reward.py"
+        },
+        {
+          "path": "experiments/dapo/prepare_data.py",
+          "blob_sha": "831e4ee84646f8dad3d47172c386dbd527ed3af9",
+          "url": "https://github.com/datawhalechina/agentic-rl-lab/blob/75fbe27f94593501bff5dbd4dd99998fc8e4d3b1/experiments/dapo/prepare_data.py"
+        },
+        {
+          "path": "experiments/grpo/03-grpo.py",
+          "blob_sha": "94284f07e3e4a08cd320742ff5e673bde3946cc8",
+          "url": "https://github.com/datawhalechina/agentic-rl-lab/blob/75fbe27f94593501bff5dbd4dd99998fc8e4d3b1/experiments/grpo/03-grpo.py"
+        },
+        {
+          "path": "LICENSE",
+          "blob_sha": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+          "url": "https://github.com/datawhalechina/agentic-rl-lab/blob/main/LICENSE"
+        }
+      ]
+    },
+    {
+      "repository": "open-thought/reasoning-gym",
+      "revision": "5aea50d292a6427f12c63c77873ec8ae945cd2c0",
+      "license": "Apache-2.0",
+      "files": [
+        {
+          "path": "reasoning_gym/dataset.py",
+          "blob_sha": "8848ae3fb7d740d901a8465a4cf8aca312ebadae",
+          "url": "https://github.com/open-thought/reasoning-gym/blob/5aea50d292a6427f12c63c77873ec8ae945cd2c0/reasoning_gym/dataset.py"
+        },
+        {
+          "path": "reasoning_gym/arithmetic/basic_arithmetic.py",
+          "blob_sha": "b3958b26fef62fb2503ddb34e4d5625104cc658d",
+          "url": "https://github.com/open-thought/reasoning-gym/blob/5aea50d292a6427f12c63c77873ec8ae945cd2c0/reasoning_gym/arithmetic/basic_arithmetic.py"
+        },
+        {
+          "path": "reasoning_gym/factory.py",
+          "blob_sha": "3d2f39a6c01e4c17a280033f9acfe7ab08fb966d",
+          "url": "https://github.com/open-thought/reasoning-gym/blob/5aea50d292a6427f12c63c77873ec8ae945cd2c0/reasoning_gym/factory.py"
+        },
+        {
+          "path": "pyproject.toml",
+          "blob_sha": "94513b1a9a83a38456e0660de01f8539900f2d57",
+          "url": "https://github.com/open-thought/reasoning-gym/blob/5aea50d292a6427f12c63c77873ec8ae945cd2c0/pyproject.toml"
+        },
+        {
+          "path": "LICENSE",
+          "blob_sha": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+          "url": "https://github.com/open-thought/reasoning-gym/blob/main/LICENSE"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "extends": "../evaluation_diagnostic.yaml",
+  "experiment": {"name": "opensource_rl_signal_probe"},
+  "paths": {"dataset_release": "data/processed/statreason-v1"},
+  "evaluation": {"top_p": 1.0, "top_k": 0, "temperature": 0.7}
+}

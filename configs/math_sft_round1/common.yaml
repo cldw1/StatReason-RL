@@ -1,0 +1,27 @@
+{
+  "extends": "../sft.yaml",
+  "model": {
+    "name_or_path": "Qwen/Qwen2.5-Math-1.5B-Instruct",
+    "revision": "aafeb0fc6f22cbf0eaeed126eff8be45b0360a35",
+    "hf_home": "outputs/model_cache",
+    "enable_thinking": false
+  },
+  "data": {
+    "version": "statreason-math-sft-v1"
+  },
+  "paths": {
+    "dataset_release": "data/processed/statreason-math-sft-v1"
+  },
+  "reproducibility": {
+    "freeze_training_sources": true
+  },
+  "sft": {
+    "max_length": 768,
+    "max_train_examples": null,
+    "max_validation_examples": 64
+  },
+  "trainer": {
+    "learning_rate": 5e-05,
+    "group_by_length": true
+  }
+}

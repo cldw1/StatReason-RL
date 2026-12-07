@@ -1,0 +1,187 @@
+{
+  "model": "Qwen/Qwen2.5-Math-1.5B-Instruct",
+  "revision": "aafeb0fc6f22cbf0eaeed126eff8be45b0360a35",
+  "scope": "selected_training_smoke_one_validation_question",
+  "arms": {
+    "Base": {
+      "answers": 8,
+      "correct": 8,
+      "tokens_eval": 1903,
+      "prediction_sha": "c6fa21b650f7177105dac6c5c016bc2e5e44570fef2013fd2c0502bdaeda74d3"
+    },
+    "E0": {
+      "answers": 8,
+      "correct": 8,
+      "tokens_eval": 1971,
+      "prediction_sha": "baf1b654a98a72788d37102d8cebff2b7daddbd9708ad37cc7e6f3a985427dac",
+      "steps": 2,
+      "changed": 224,
+      "raw_rewards": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "penalties": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tokens_train": 1442,
+      "seconds": 27.074798099987675,
+      "peak": 4118181376,
+      "entropy": [
+        0.07234651036560535,
+        0.07216277904808521
+      ],
+      "clip": [
+        0.0,
+        0.0
+      ]
+    },
+    "E1": {
+      "answers": 8,
+      "correct": 8,
+      "tokens_eval": 1973,
+      "prediction_sha": "750013c7d4b928caa0dc927c65cc5cd49505f7dceb91410c9aa3dee9b2614ee7",
+      "steps": 2,
+      "changed": 224,
+      "raw_rewards": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "penalties": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tokens_train": 1442,
+      "seconds": 24.341224699979648,
+      "peak": 4118181376,
+      "entropy": [
+        0.07234651036560535,
+        0.07263266760855913
+      ],
+      "clip": [
+        0.0,
+        0.0
+      ]
+    },
+    "E2": {
+      "answers": 8,
+      "correct": 8,
+      "tokens_eval": 1896,
+      "prediction_sha": "2c1ceeea3ed41be099a0bee02d46a784238424b7b21f8f7cd53be77a22dfdfb9",
+      "steps": 2,
+      "changed": 224,
+      "raw_rewards": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "penalties": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tokens_train": 1442,
+      "seconds": 24.373192599974573,
+      "peak": 4118181376,
+      "entropy": [
+        0.07234651036560535,
+        0.0719987815245986
+      ],
+      "clip": [
+        0.0,
+        0.0
+      ]
+    },
+    "E3": {
+      "answers": 8,
+      "correct": 8,
+      "tokens_eval": 1923,
+      "prediction_sha": "635edc3d90d35becf14408716bbd54a1822bc18cbd3f45c66c1c9461ac63b12c",
+      "steps": 2,
+      "changed": 224,
+      "raw_rewards": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "penalties": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tokens_train": 1442,
+      "seconds": 23.839906400011387,
+      "peak": 4118181376,
+      "entropy": [
+        0.07234651036560535,
+        0.07188197690993547
+      ],
+      "clip": [
+        0.0,
+        0.001337854890152812
+      ]
+    },
+    "E4": {
+      "answers": 8,
+      "correct": 8,
+      "tokens_eval": 1942,
+      "prediction_sha": "7b442d1c271c5f10d62e83eb96fe364971e6da3d7ddadc7b605ac8ca1d905116",
+      "steps": 2,
+      "changed": 224,
+      "raw_rewards": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "penalties": [
+        -0.5833333333333334,
+        -1.0,
+        -0.6458333333333334,
+        -0.7916666666666666
+      ],
+      "tokens_train": 1442,
+      "seconds": 24.519466599973384,
+      "peak": 4118181376,
+      "entropy": [
+        0.07234651036560535,
+        0.0722266985103488
+      ],
+      "clip": [
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "eval_ids": [
+    "gsm8k-train-00667"
+  ],
+  "common_lora_init_digest": "62a915e19405114deaf1fb5b22dd39ca278f5403a06f8aa44c43de375feb90d7",
+  "evaluation_answers": 48,
+  "total_eval_correct": 48,
+  "training_updates": 10,
+  "training_tokens": 7210,
+  "eval_seconds_total": 162.7509850000497,
+  "training_seconds_total": 124.14858839992667,
+  "smoke_speed_extrapolation_hours": {
+    "training_500_groups_at_smoke_speed": 3.448571899997963,
+    "evaluation_768_questions_at_smoke_speed": 5.7867016888906555
+  },
+  "cpu_tests": {
+    "tests": "315",
+    "failures": "0",
+    "errors": "0"
+  }
+}

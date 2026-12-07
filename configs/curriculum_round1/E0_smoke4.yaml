@@ -1,0 +1,5 @@
+{
+  "extends": "E0_smoke.yaml",
+  "experiment": {"name": "exact_v1_e0_smoke4"},
+  "trainer": {"max_steps": 4}
+}

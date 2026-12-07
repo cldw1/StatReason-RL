@@ -1,0 +1,10 @@
+{
+  "extends": "../integration_round1/signal_probe.yaml",
+  "data": {
+    "version": "statreason-exact-curriculum-v1"
+  },
+  "probe_data": {
+    "release": "data/processed/statreason-exact-curriculum-v1",
+    "source": "statreason/exact-curriculum-v1"
+  }
+}

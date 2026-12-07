@@ -13,7 +13,7 @@ from src.models.inference import example_seed, generate_completions, load_qwen
 from src.models.prompts import PROMPT_SHA256
 from src.models.snapshot import ModelNotCachedError, resolve_snapshot, snapshot_metadata
 from src.rewards.numeric import verify_completion
-from src.utils.artifacts import create_run_dir, utc_now, write_json
+from src.utils.artifacts import create_run_dir, utc_now, write_json, file_sha256
 from src.utils.config import load_config, validate_config
 from src.utils.environment import collect_environment, package_versions
 from .metrics import summarize_predictions
@@ -68,6 +68,7 @@ def run_cli(project_root: Path, *, run_type: str, default_max_examples: int | No
             raise ValueError("不是可恢复的评测运行目录")
     else:
         run = create_run_dir(project_root / config["paths"]["evaluation_root"], run_type)
+    print(f"Run records: {run}",flush=True)
     status_path = run / "run_status.json"
     status = {"run_id": run.name, "run_type": run_type, "scope": "level0_development_validation_only",
               "status": "started", "modes": modes, "model_training_performed": False,
@@ -95,6 +96,10 @@ def run_cli(project_root: Path, *, run_type: str, default_max_examples: int | No
         config["data"]["fingerprint"] = selection["panel_fingerprint"]
         signature_data = {"config": config, "modes": modes, "selection": selection, "snapshot": snapshot_info,
                           "prompt_sha256": PROMPT_SHA256, "versions": package_versions(), "run_type": run_type}
+        if config['evaluation'].get('additional_validation_releases'):
+            signature_data['source_sha256']={name:file_sha256(project_root/name) for name in
+                ['src/evaluation/runner.py','src/evaluation/panel.py','src/data/storage.py','src/data/schema.py',
+                 'src/models/inference.py','src/rewards/numeric.py','src/models/prompts.py']}
         if adapter_info is not None:
             signature_data["adapter"] = adapter_info
         if config['evaluation']['batch_size'] > 1:

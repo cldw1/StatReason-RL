@@ -1,0 +1,18 @@
+{
+  "extends": "common.yaml",
+  "experiment": {
+    "name": "math15b_sft_memory_smoke",
+    "level": 0
+  },
+  "sft": {
+    "max_validation_examples": 4
+  },
+  "resources": {
+    "max_train_seconds": 90
+  },
+  "trainer": {
+    "max_steps": 2,
+    "gradient_accumulation_steps": 1,
+    "save_steps": 2
+  }
+}

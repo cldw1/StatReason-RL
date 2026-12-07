@@ -1,0 +1,38 @@
+{
+  "extends": "../model.yaml",
+  "experiment": {
+    "name": "datawhale_native_boxed_signal_probe"
+  },
+  "initialization": {
+    "sft_adapter": "outputs\\runs\\math15b_sft_pilot120_20261118T150527Z_4ed8cf19\\adapter",
+    "sft_adapter_sha256": "bc4b5d7460cf7b0e19767c76fa3a20635d2a25a86024038f115d7147b06cc4ba"
+  },
+  "reference_probe": {
+    "groups": 8,
+    "generations": 4,
+    "max_seconds": 900,
+    "rl_release": "data/processed/statreason-v1",
+    "sft_release": "data/processed/statreason-math-sft-v1"
+  },
+  "evaluation": {
+    "do_sample": true,
+    "temperature": 0.8,
+    "top_p": 1.0,
+    "top_k": 0,
+    "max_new_tokens": 1024,
+    "batch_size": 1,
+    "max_time_per_completion_seconds": 120,
+    "split": "rl",
+    "scope": "RL_training_question_probe_only",
+    "max_prompt_tokens": 1024
+  },
+  "model": {
+    "name_or_path": "Qwen/Qwen2.5-Math-1.5B-Instruct",
+    "revision": "aafeb0fc6f22cbf0eaeed126eff8be45b0360a35",
+    "hf_home": "outputs/model_cache",
+    "trust_remote_code": false,
+    "dtype": "bfloat16",
+    "attn_implementation": "sdpa",
+    "enable_thinking": false
+  }
+}

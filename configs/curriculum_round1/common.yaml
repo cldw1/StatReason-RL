@@ -1,0 +1,44 @@
+{
+  "extends": "../ablations/smoke_common.yaml",
+  "experiment": {
+    "name": "exact_curriculum_pilot20",
+    "level": 1
+  },
+  "data": {
+    "fingerprint": "6f4b5df62a96c72623d168a7a8178d1846e7cd01db640fd26508064059f14994"
+  },
+  "rl_data": {
+    "max_train_examples": 224,
+    "source_quotas": {
+      "openai/gsm8k": 84,
+      "statreason_synthetic": 28,
+      "statreason/exact-curriculum-v1": 112
+    },
+    "additional_releases": [
+      {
+        "path": "data/processed/statreason-exact-curriculum-v1",
+        "source": "statreason/exact-curriculum-v1"
+      }
+    ],
+    "selection_note": "Frozen source quotas: 112 exact curriculum + 84 GSM RL + 28 original statistics RL; no reward-based record selection."
+  },
+  "resources": {
+    "max_train_seconds": 1200
+  },
+  "trainer": {
+    "max_steps": 20,
+    "save_steps": 4,
+    "save_total_limit": 6,
+    "shuffle_dataset": true,
+    "max_completion_length": 256
+  },
+  "mechanisms": {
+    "dynamic_sampling": {
+      "max_resample_rounds": 8,
+      "max_generated_tokens_per_batch": 9216
+    },
+    "overlong": {
+      "soft_length": 192
+    }
+  }
+}

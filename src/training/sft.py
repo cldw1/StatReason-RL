@@ -74,6 +74,12 @@ def run_sft_cli(project_root: Path) -> int:
         validate_config(config)
         identity_data = {"config": config, "selection": selection, "prompt_sha256": PROMPT_SHA256,
                          "versions": package_versions(), "preprocessor_sha256": file_sha256(project_root / "src/training/sft_data.py")}
+        frozen_sources=config['reproducibility'].get('freeze_training_sources',False)
+        if frozen_sources:
+            identity_data['source_sha256']={name:file_sha256(project_root/name) for name in
+                ['src/training/sft.py','src/training/sft_data.py','src/training/callbacks.py',
+                 'src/models/inference.py','src/models/lora.py','src/models/prompts.py',
+                 'src/data/storage.py','src/data/schema.py','src/rewards/numeric.py','src/utils/config.py']}
         signature = hashlib.sha256(canonical_json(identity_data).encode()).hexdigest()
         checkpoint = None
         if args.resume:
@@ -88,7 +94,14 @@ def run_sft_cli(project_root: Path) -> int:
             write_json(run / "environment.json", collect_environment(project_root))
             write_json(run / "model_snapshot.json", snapshot_metadata(snapshot))
             write_json(run / "data_selection.json", selection)
-            write_json(run / "training_identity.json", {"signature": signature, "prompt_sha256": PROMPT_SHA256})
+            write_json(run / "training_identity.json", {"signature": signature, **identity_data} if frozen_sources
+                       else {"signature": signature, "prompt_sha256": PROMPT_SHA256})
+            if frozen_sources:
+                import shutil
+                for name in identity_data['source_sha256']:
+                    destination=run/'code_snapshot'/name
+                    destination.parent.mkdir(parents=True,exist_ok=True)
+                    shutil.copyfile(project_root/name,destination)
             for audit in label_audits:
                 append_prediction(run / "label_audit.jsonl", audit)
         write_json(run / "run_status.json", status)

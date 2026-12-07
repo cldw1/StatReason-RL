@@ -1,0 +1,12 @@
+{
+  "extends": "E0_smoke.yaml",
+  "experiment": {"name": "opensource_gym_data_prepare"},
+  "rl_data": {
+    "max_train_examples": 80,
+    "source_quotas": {"openai/gsm8k": 12, "statreason_synthetic": 4,
+                       "reasoning-gym/basic_arithmetic": 64},
+    "additional_releases": [{"path": "data/processed/reasoning-gym-round1",
+                             "source": "reasoning-gym/basic_arithmetic"}],
+    "selection_note": "Data-interface preparation only. No success filtering; not a frozen formal experiment."
+  }
+}

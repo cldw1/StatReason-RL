@@ -1,0 +1,26 @@
+{
+  "repository": "datawhalechina/agentic-rl-lab",
+  "revision": "75fbe27f94593501bff5dbd4dd99998fc8e4d3b1",
+  "license": "Apache-2.0",
+  "license_file": "THIRD_PARTY_LICENSES\\datawhale-agentic-rl-lab.txt",
+  "copied_module": "src\\third_party\\datawhale_dapo.py",
+  "copied_module_sha256": "d1de908abc3872fe01df9ee1372352b453a52e9a69bec75347f6d18f0cf1647b",
+  "unchanged_ast_sha256": {
+    "build_prompt_tokens": "281cdf0859baa2b01d5b3b2867e07d70b0cbc5e2566900ee0457815dd6a09d62",
+    "QUESTION_SUFFIX": "f6513945ee16f8405fdb99efd9b07a50b8248ebce53fba01c51044a72901c738",
+    "extract_last_boxed": "60d46e3d7f8c612f4a31245e26a627887b81cc4b33617dfbee205dffafc22759",
+    "soft_overlong_penalty": "8feab0a508b32c8facdfa38e2fec9160cef0fda0de4b3e347439c398b79326ad"
+  },
+  "upstream_source_sha256": {
+    "upstream_LICENSE.txt": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "upstream_reward.py": "7392bc6b5059cdceab942a010bbb3d9355facb01b15310111c308a62ac8f08e3",
+    "upstream_rollout.py": "d1e684ecc7971c585decd9f00dcfa0774bed9c794b934c9b2dc225758dbcc052"
+  },
+  "local_adaptations": "Unique terminal scalar guard, unchanged numeric tolerance, completion/EOS checks; 0/1 rewards rather than upstream +/-1. No PyTRIO or math_verify execution.",
+  "root_notice_review": "Only LICENSE found in the reviewed root listing on 2026-11-18.",
+  "source_urls": {
+    "prompt": "https://github.com/datawhalechina/agentic-rl-lab/blob/75fbe27f94593501bff5dbd4dd99998fc8e4d3b1/experiments/dapo/rollout.py",
+    "reward": "https://github.com/datawhalechina/agentic-rl-lab/blob/75fbe27f94593501bff5dbd4dd99998fc8e4d3b1/experiments/dapo/reward.py",
+    "license": "https://github.com/datawhalechina/agentic-rl-lab/blob/75fbe27f94593501bff5dbd4dd99998fc8e4d3b1/LICENSE"
+  }
+}

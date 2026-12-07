@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import random
 
-from src.data.schema import content_fingerprint
+from src.data.schema import content_fingerprint, validate_records
 from src.data.storage import read_jsonl
 from src.models.prompts import build_messages
 from src.utils.artifacts import file_sha256
@@ -23,6 +23,38 @@ def prepare_rl_data(tokenizer, root: Path, settings: dict, maximum_prompt: int, 
             raise ValueError('只能使用来源正确的RL训练题')
         records.extend(rows)
         fingerprints[directory]=file_sha256(path)
+    # Optional, versioned scalar releases. Original GSM/statistics files and
+    # their selection fingerprints remain unchanged when this setting is absent.
+    for setting in settings.get('additional_releases', []):
+        directory=Path(setting['path'])
+        manifest=json.loads((directory/'manifest.json').read_text(encoding='utf-8'))
+        path=directory/'rl.jsonl'
+        if file_sha256(path)!=manifest['file_sha256']['rl.jsonl']:
+            raise ValueError('Additional RL release hash mismatch')
+        rows=read_jsonl(path)
+        validation_path=directory/'validation.jsonl'
+        if not validation_path.is_file() or file_sha256(validation_path)!=manifest['file_sha256']['validation.jsonl']:
+            raise ValueError('Additional release requires a verified validation split')
+        validation=read_jsonl(validation_path)
+        if any(r['split']!='validation' or r['source']!=setting['source'] for r in validation):
+            raise ValueError('Additional validation split/source mismatch')
+        if any(r['split']!='rl' or r['source']!=setting['source'] for r in rows):
+            raise ValueError('Additional data must be the declared RL split/source')
+        # Compare with all original splits as a leakage check. Their answers
+        # never participate in selection, reward tuning or model generation.
+        original_guard=[]
+        for original in ('statistics_full','gsm8k'):
+            original_manifest=json.loads((root/original/'manifest.json').read_text(encoding='utf-8'))
+            for filename in ('sft.jsonl','validation.jsonl','test.jsonl','reserved.jsonl'):
+                original_path=root/original/filename
+                if filename not in original_manifest['file_sha256']: continue
+                if file_sha256(original_path)!=original_manifest['file_sha256'][filename]:
+                    raise ValueError('Original split guard file hash mismatch')
+                original_guard.extend(read_jsonl(original_path))
+        validate_records(records+original_guard+rows+validation)
+        records.extend(rows)
+        fingerprints[str(directory)]=file_sha256(path)
+        fingerprints[str(validation_path)]=file_sha256(validation_path)
     if len({r['id'] for r in records})!=len(records): raise ValueError('RL id 重复')
     encoded,eligible,excluded=[],[],[]
     for record in records:

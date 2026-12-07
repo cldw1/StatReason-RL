@@ -5,9 +5,9 @@ import json
 from pathlib import Path
 import random
 
-from src.data.schema import content_fingerprint
+from src.data.schema import content_fingerprint, validate_records
 from src.data.statistics import TASK_TYPES
-from src.data.storage import read_jsonl
+from src.data.storage import read_jsonl, load_scalar_release
 from src.utils.artifacts import file_sha256
 
 
@@ -36,14 +36,30 @@ def select_development_panel(root: Path, evaluation: dict, seed: int) -> tuple[l
         pool = sorted((record for record in statistics if record["task_type"] == task), key=lambda record: record["id"])
         records.extend(rng.sample(pool, per_task))
     records.extend(rng.sample(sorted(gsm8k, key=lambda record: record["id"]), gsm_count))
+    extra_fingerprints={}
+    for setting in evaluation.get('additional_validation_releases',[]):
+        directory=Path(setting['path'])
+        extra,manifest=load_scalar_release(directory,setting['source'],'validation')
+        count=setting.get('max_examples',len(extra))
+        if not isinstance(count,int) or isinstance(count,bool) or not 1<=count<=len(extra):
+            raise ValueError('Invalid explicit additional-validation sample count')
+        if count<len(extra): extra=rng.sample(sorted(extra,key=lambda r:r['id']),count)
+        records.extend(sorted(extra,key=lambda r:r['id']))
+        extra_fingerprints[setting['source']]=manifest['file_sha256']['validation.jsonl']
+    if extra_fingerprints:
+        validate_records(records)
+        if len(records)>evaluation['max_examples']:
+            raise ValueError('Do not silently truncate a multi-source validation panel')
     rng.shuffle(records)
     maximum = evaluation["max_examples"]
     if maximum < 1:
         raise ValueError("max_examples 必须为正")
     records = records[:maximum]
-    return records, {"scope": "development_validation_only", "seed": seed,
+    selection={"scope": "development_validation_only", "seed": seed,
                      "selected_ids": [record["id"] for record in records],
                      "panel_fingerprint": content_fingerprint(records),
                      "source_fingerprints": {"statistics": stat_manifest["statistics"]["fingerprint"],
                                               "gsm8k": gsm_manifest["statistics"]["fingerprint"]},
                      "official_test_accessed": False}
+    if extra_fingerprints: selection['additional_validation_sha256']=extra_fingerprints
+    return records,selection

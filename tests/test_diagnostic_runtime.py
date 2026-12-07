@@ -65,13 +65,16 @@ def test_batch_boundaries_left_padding_and_accounting(monkeypatch):
         monkeypatch.setattr(torch.cuda,name,lambda *a,**kw:None)
     for name in ('max_memory_allocated','max_memory_reserved'):
         monkeypatch.setattr(torch.cuda,name,lambda *a,**kw:0)
-    def generate(input_ids,attention_mask,generation_config):
+    def generate(input_ids,attention_mask,generation_config,**explicit):
+        assert explicit['top_p']==config['evaluation']['top_p']
+        assert explicit['max_new_tokens']==config['evaluation']['max_new_tokens']
         assert attention_mask[0].sum()<attention_mask[1].sum()
         assert (input_ids[0][attention_mask[0]==0]==tokenizer.pad_token_id).all()
         tail=torch.tensor([[10,eos,tokenizer.pad_token_id,tokenizer.pad_token_id],[11,12,13,eos]])
         return torch.cat([input_ids,tail],dim=1)
     model=SimpleNamespace(device=torch.device('cpu'),config=SimpleNamespace(model_type='qwen3'),
-                          generation_config=GenerationConfig(eos_token_id=eos),generate=generate)
+                          generation_config=GenerationConfig(eos_token_id=eos),generate=generate,
+                          _prepare_generation_config=lambda config,**kwargs:(GenerationConfig(**kwargs),{}))
     rows=generate_completions(model,tokenizer,[{'id':'a','question':'2+2?'},{'id':'b','question':'Compute the sum of the first ten positive integers.'}],
                               config['evaluation'],enable_thinking=False,seed=42)
     assert [r['generated_token_count'] for r in rows]==[2,4]

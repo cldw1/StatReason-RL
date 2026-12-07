@@ -9,7 +9,8 @@ from trl import GRPOTrainer
 from src.evaluation.storage import append_prediction
 from src.data.storage import read_jsonl
 from src.models.lora import tensor_sha256
-from src.rewards.numeric import verify_completion
+from src.rewards.numeric import completion_text, verify_completion
+from src.rewards.diagnostics import audit_rollout_rewards
 from .group_rewards import relative_advantages
 from .grpo_math import distribution_entropy, grpo_objective, masked_mean
 
@@ -53,6 +54,7 @@ class AuditedGRPOTrainer(GRPOTrainer):
     def strict_numeric_reward(self, completions, completion_ids, record_id, **kwargs):
         rows=[]
         for text,ids,key in zip(completions,completion_ids,record_id,strict=True):
+            text=completion_text(text)
             record=self.audit_records[key]
             verification=verify_completion(text,record,truncated=self.eos_token_id not in ids).to_dict()
             rows.append({'id':key,'completion':text,'completion_ids':ids,'verification':verification,
@@ -143,6 +145,12 @@ class AuditedGRPOTrainer(GRPOTrainer):
         append_prediction(self.audit_run/'rollout_groups.jsonl',{'rollout_id':rollout,'optimizer_step':self.state.global_step,
                           'groups':groups,'completions':reward_rows,'generated_tokens':tokens,
                           'generation_and_scoring_seconds':elapsed,'reference_policy':'separate_frozen_sft_copy'})
+        diagnostics=audit_rollout_rewards({'groups':groups,'completions':reward_rows},self.audit_records)
+        append_prediction(self.audit_run/'reward_diagnostics.jsonl',
+                          {'rollout_id':rollout,'optimizer_step':self.state.global_step,**diagnostics})
+        for key in ('strict_accuracy','numeric_accuracy','format_valid_rate','truncation_rate',
+                    'raw_zero_variance_group_rate','raw_effective_group_rate','shaped_effective_group_rate'):
+            self._metrics['train']['reward_audit/'+key].append(diagnostics[key])
         self._metrics['train']['audit/zero_variance_group_rate'].append(sum(g['zero_variance'] for g in groups)/len(groups))
         self._metrics['train']['audit/effective_group_rate'].append(sum(not g['zero_variance'] for g in groups)/len(groups))
         output['audit_rollout_id']=torch.full((len(inputs),),rollout,device=old.device)

@@ -1,0 +1,23 @@
+{
+  "extends": "../integration_round1/signal_probe.yaml",
+  "experiment": {
+    "name": "exact_pilot_validation68"
+  },
+  "evaluation": {
+    "statistics_per_task": 4,
+    "gsm8k_count": 12,
+    "max_examples": 68,
+    "batch_size": 4,
+    "max_new_tokens": 256,
+    "default_mode": "non-thinking",
+    "additional_validation_releases": [
+      {
+        "path": "data/processed/statreason-exact-curriculum-v1",
+        "source": "statreason/exact-curriculum-v1"
+      }
+    ]
+  },
+  "resources": {
+    "max_evaluation_seconds": 1200
+  }
+}

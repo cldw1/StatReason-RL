@@ -1,0 +1,3 @@
+# Optional dedicated data-generation environment; do not install into training .venv.
+# Reviewed upstream revision, Apache-2.0. Full upstream dependency execution is pending.
+reasoning-gym @ https://github.com/open-thought/reasoning-gym/archive/5aea50d292a6427f12c63c77873ec8ae945cd2c0.zip

@@ -22,6 +22,7 @@ from src.utils.environment import collect_environment,package_versions
 from .callbacks import LocalTrainingCallback
 from .rl_data import prepare_rl_data
 from .sft import _probe_logits
+from .trl_compat import check_trl_compatibility
 
 
 def validate_vanilla(config):
@@ -77,6 +78,7 @@ def run_grpo_cli(project_root: Path):
             'started_at_utc':utc_now(),'model_training_performed':False,'official_test_accessed':False,'optimizer_steps':0}
     trainer=None; model=None; reference=None; callback=None; training_seconds=None; exit_code=0
     try:
+        compatibility=check_trl_compatibility(config['trainer'])
         snapshot=resolve_snapshot(config['model'])
         adapter_path=project_root/config['initialization']['sft_adapter']
         adapter_info=validate_adapter(adapter_path,snapshot.repository,snapshot.revision)
@@ -90,7 +92,10 @@ def run_grpo_cli(project_root: Path):
         api_path=Path(inspect.getfile(GRPOTrainer))
         code_hashes={name:file_sha256(project_root/'src/training'/name) for name in ['grpo.py','grpo_trainer.py','grpo_math.py','rl_data.py','group_rewards.py','dapo_mechanisms.py']}
         support_hashes={name:file_sha256(project_root/name) for name in ['src/rewards/numeric.py','src/models/inference.py',
-                        'src/models/lora.py','src/models/prompts.py','src/utils/config.py','src/training/callbacks.py']}
+                        'src/models/lora.py','src/models/prompts.py','src/utils/config.py','src/training/callbacks.py',
+                        'src/training/trl_compat.py','src/rewards/diagnostics.py',
+                        'src/evaluation/answer_diagnostics.py','src/evaluation/answer_diagnostics_v2.py',
+                        'src/data/storage.py','src/data/schema.py']}
         identity={'config':config,'selection':selection,'adapter':adapter_info,'prompt_sha256':PROMPT_SHA256,
                   'versions':package_versions(),'code_hashes':code_hashes,'support_source_sha256':support_hashes,
                   'trl_source_sha256':file_sha256(api_path)}
@@ -108,6 +113,7 @@ def run_grpo_cli(project_root: Path):
                     raise ValueError('uncommitted sampling follows checkpoint; preserve this run and start independently')
             status['resumed_from']=checkpoint
         else:
+            write_json(run/'trl_compatibility.json',compatibility)
             write_json(run/'resolved_config.yaml',config)
             write_json(run/'environment.json',collect_environment(project_root))
             write_json(run/'data_selection.json',selection)

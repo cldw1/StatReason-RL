@@ -1,0 +1,30 @@
+{
+  "seed": 42,
+  "data_revision": "740312add88f781978c0658806c59bc2815b9866",
+  "train_sha256": "1ee6247989203677c47670009f027c6c3649ad41a4b58ff6480a0afad3e16d86",
+  "validation_sha256": "7e4d2c43543b7c34cc78d8d8177f49135d936d1bb3668c00385f0a18a84d4988",
+  "temperature": 0.8,
+  "beta": 0.04,
+  "learning_rate": 0.00001,
+  "group_size": 4,
+  "reuse": 2,
+  "max_prompt_tokens": 1024,
+  "lora": {"r": 8, "lora_alpha": 16, "lora_dropout": 0.0, "target_modules": ["q_proj","k_proj","v_proj","o_proj"], "bias": "none", "task_type": "CAUSAL_LM"},
+  "profiles": {
+    "smoke": {
+      "model": "Qwen/Qwen2.5-Math-1.5B-Instruct", "revision": "aafeb0fc6f22cbf0eaeed126eff8be45b0360a35",
+      "steps": 2, "save_every": 2, "max_tokens": 384, "soft_buffer": 96, "max_attempts": 3,
+      "eval_split": "validation", "eval_questions": 1, "eval_batch": 4
+    },
+    "pilot": {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct", "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+      "steps": 20, "save_every": 10, "max_tokens": 512, "soft_buffer": 128, "max_attempts": 16,
+      "eval_split": "validation", "eval_questions": 12, "eval_batch": 4
+    },
+    "formal": {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct", "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+      "steps": 200, "save_every": 10, "max_tokens": 512, "soft_buffer": 128, "max_attempts": 16,
+      "eval_split": "official_test", "eval_questions": 128, "eval_batch": 4
+    }
+  }
+}

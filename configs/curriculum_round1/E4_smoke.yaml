@@ -1,0 +1,15 @@
+{
+  "extends": "E4_pilot.yaml",
+  "experiment": {
+    "name": "exact_v1_e4_smoke",
+    "level": 0
+  },
+  "resources": {
+    "max_train_seconds": 90
+  },
+  "trainer": {
+    "max_steps": 2,
+    "save_steps": 2,
+    "shuffle_dataset": false
+  }
+}

@@ -13,6 +13,25 @@ def read_jsonl(path: str | Path) -> list[dict]:
         return [json.loads(line) for line in stream if line.strip()]
 
 
+def load_scalar_release(directory: Path, expected_source: str, split: str):
+    """Read a verified optional RL/validation release, never a test split."""
+    if split not in ('rl','validation'): raise ValueError('Only RL/validation releases are supported')
+    manifest=json.loads((directory/'manifest.json').read_text(encoding='utf-8'))
+    rows=[]
+    for part in ('rl','validation'):
+        path=directory/(part+'.jsonl')
+        if file_sha256(path)!=manifest['file_sha256'][path.name]:
+            raise ValueError('Scalar release file hash mismatch')
+        items=read_jsonl(path)
+        if any(r['split']!=part or r['source']!=expected_source for r in items):
+            raise ValueError('Scalar release source/split mismatch')
+        rows.extend(items)
+    stats=validate_records(rows)
+    if stats['fingerprint']!=manifest['statistics']['fingerprint']:
+        raise ValueError('Scalar release content fingerprint mismatch')
+    return [r for r in rows if r['split']==split],manifest
+
+
 def save_dataset(destination: Path, records: list[dict], metadata: dict) -> dict:
     stats = validate_records(records)
     manifest_path = destination / "manifest.json"

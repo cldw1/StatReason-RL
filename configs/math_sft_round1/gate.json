@@ -1,0 +1,8 @@
+{
+  "minimum_original_statistics_strict_correct": 4,
+  "minimum_format_valid_rate": 0.8,
+  "maximum_truncation_rate": 0.2,
+  "require_non_decreasing_statistics_numeric": true,
+  "scope": "eligibility_for_further_RL_signal_and_memory_checks_only",
+  "not_a_significance_or_performance_improvement_claim": true
+}

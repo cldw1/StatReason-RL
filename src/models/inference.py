@@ -109,12 +109,18 @@ def generate_completions(model, tokenizer, records: list[dict], generation: dict
         "output_scores": False,
     }
     config = GenerationConfig(**parameters)
+    effective_config, _ = model._prepare_generation_config(config, **parameters)
+    effective_parameters = {key: getattr(effective_config, key) for key in parameters}
+    if effective_parameters != parameters:
+        raise RuntimeError('Effective generation parameters differ from the declared protocol')
     set_seed(seed)
     torch.cuda.synchronize()
     torch.cuda.reset_peak_memory_stats(model.device)
     started = time.perf_counter()
     with torch.inference_mode():
-        output = model.generate(**inputs, generation_config=config)
+        # Explicit kwargs prevent Transformers from restoring checkpoint defaults
+        # for protocol values equal to global defaults (notably top_p=1/top_k=0).
+        output = model.generate(**inputs, generation_config=config, **parameters)
     torch.cuda.synchronize()
     elapsed = time.perf_counter() - started
     if not torch.equal(output[:, :prompt_length], inputs["input_ids"]):
@@ -134,6 +140,8 @@ def generate_completions(model, tokenizer, records: list[dict], generation: dict
         "seed": seed, "enable_thinking": enable_thinking,
         "prompt_text": tokenizer.decode(encoded['input_ids'][index][encoded['attention_mask'][index].bool()], skip_special_tokens=False),
         "generation_config": config.to_dict(),
+        "effective_generation_parameters": effective_parameters,
+        "effective_generation_verified": True,
         'generation_batch_size':len(records), 'generation_batch_seconds':elapsed,
         'timing_scope':'batch_wall_time_amortized_per_completion',
         'seed_scope':'fixed_batch' if len(records)>1 else 'question',

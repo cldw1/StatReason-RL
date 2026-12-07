@@ -1,133 +1,126 @@
 # StatReason-RL
 
-基于 **Qwen3-0.6B** 的数学推理可验证奖励强化学习项目：在 **RTX 5060 Laptop 8GB** 上完成 LoRA SFT、GRPO 与 DAPO-style 受控实验。
+**Qwen 数学推理强化学习：GRPO / DAPO 机制复现与消融**
 
-项目基于TRL、Transformers和PEFT，在RTX 5060 Laptop 8GB上完成SFT、受控GRPO/DAPO训练与统一评测。重点研究有效奖励组、裁剪行为、长度归一化和采样成本。训练器基于TRL集成，数据、验证、在线补采、长度整形及审计由项目实现。
+在 RTX 5060 Laptop 8GB 单卡上，基于 Qwen2.5-1.5B-Instruct、LoRA 和可验证数学奖励，完成 GRPO 长程训练、DAPO 四机制适配、受控消融以及独立测试子集评估。重点分析组内优势退化、裁剪行为、回复长度、有效采样信号与生成成本，而非仅比较最终准确率。
 
-## 背景与目标
+技术栈：Python · PyTorch · Transformers · TRL · PEFT/LoRA · Math-Verify · NumPy/SciPy。
 
-小模型数学推理训练可能出现同题回答奖励全部相同、有效策略优势稀缺的问题；在线补采、裁剪与长度处理又会改变样本分布和计算成本。本项目固定 SFT 初始化与训练池，通过五组对照区分算法机制、能力变化和采样开销，并保留未改善及提前停止的结果。
+**项目状态（2026-12-05）：正式训练和评估已完成，七个策略及结果已冻结。**
 
-**主要结果：** 同一400题上，SFT、Vanilla GRPO、四机制组合的严格正确率分别为 **16%、19%、21%**。组合方案较 SFT 高 **5 pts**、较 GRPO 高 **2 pts**（点估计）；与 GRPO 的差异未获统计显著性支持。GSM题来自官方 train 的预留划分。
+- [最终实验报告](reports/gsm8k_reproduction/final_frozen_evaluation.md)：完整指标、机制诊断及配对区间。
+- [复现指南与代码索引](docs/mixed_reproduction_guide.md)：环境、阶段依赖、运行入口和原始证据。
+- [历史实验与开发记录](README.history.md)：早期 Qwen3-0.6B、SFT、先导及参考迁移实验，保留其原始口径。
 
-## 系统与实现
+## 1. 正式实验结果
 
-| 模块 | 代码与职责 |
+评估对象为首次正式测试前已冻结的七个策略。GSM8K 使用官方 test 的固定 128 题子集；MATH 使用官方 test 七题型、五难度的平衡分层 70 题子集。每题每策略实际生成 8 次，共 **198 道题、11,088 条评估回答**。以下均为真实评测子集结果，并非全量 benchmark 成绩。
+
+| 策略 | GSM8K Pass@1 | GSM8K Pass@4 | GSM8K Pass@8 | MATH Pass@1 | MATH Pass@4 | MATH Pass@8 |
+|---|---:|---:|---:|---:|---:|---:|
+| Base | 52.54% | 77.34% | 87.50% | 42.50% | **67.14%** | 72.86% |
+| GRPO100 | 54.98% | 76.56% | 85.16% | 43.75% | 62.86% | 71.43% |
+| Dynamic100 | 55.47% | 82.03% | 89.06% | 43.21% | 61.43% | 70.00% |
+| FullDAPO100 | 55.37% | 76.56% | 86.72% | 43.04% | 61.43% | 65.71% |
+| GRPO200 | **60.35%** | 85.16% | 91.41% | 43.75% | 64.29% | 70.00% |
+| ClipHigher200 | 60.06% | **85.94%** | **92.97%** | 45.71% | 65.71% | **75.71%** |
+| TokenLoss200 | 58.11% | 82.03% | 86.72% | **45.89%** | 64.29% | 71.43% |
+
+注：加粗为各列最佳。Pass@1 是八次抽样的平均单次正确率；Pass@4/8 是对应前 4/8 次回答中至少一次正确的题目比例。
+
+- Vanilla GRPO 累计 200 次优化器更新，实际训练 600 道题、2,400 条回答。GSM8K Pass@1 从 52.54% 提升到 60.35%，增加 7.81 个百分点（题级配对 bootstrap 95% 区间 [+4.59,+11.13] pp）。
+- Clip-Higher 分支在两套测试子集上的 Pass@8 分别达到 92.97% 和 75.71%，相对 Base 增加 5.47 和 2.86 个百分点。与同阶段 GRPO 的差异区间需要谨慎解释。
+- Token-level Loss 分支的 MATH Pass@1 为 45.89%，相对等步 GRPO 增加 2.14 个百分点（题级配对区间 [+0.36,+3.93] pp），但 GSM8K 有回落。
+- Dynamic Sampling 将新增 50 步进入优化的有效混合奖励组比例从 47.33% 提升至 100%，完整计入补采后单位有效组 Token 成本并未下降。完整 DAPO 未取得全面领先，保留负面结果。
+
+## 2. 数据、奖励与训练设计
+
+混合 RL 池由 GSM8K 官方 train 3,600 题和 MATH 官方 train 1,800 题构成，MATH 训练覆盖 Level 1–3。另设独立 106 题开发/留出池，按题面去重，并排除历史诊断题。正式测试面板独立于训练和开发；MATH Level 4–5 用于难度外推诊断，不代表完整数据集泛化。
+
+| 配置 | 正式混合实验 |
 |---|---|
-| 数据 | src/data：GSM8K处理、统计题生成、独立数值校验、分组隔离 |
-| 奖励 | src/rewards/numeric.py：唯一最终标量、容差、格式与截断防护 |
-| SFT | src/training/sft*.py：助手标签mask、LoRA、检查点验证 |
-| GRPO审计 | grpo_trainer.py、grpo_math.py：旧/参考概率、损失与Token指标 |
-| DAPO适配 | dapo_mechanisms.py：在线补采、长度奖励、非对称裁剪与Token损失接入 |
-| 评测统计 | src/evaluation：冻结协议、逐题输出、配对统计与图表 |
+| 基础模型 | Qwen/Qwen2.5-1.5B-Instruct（固定 revision） |
+| LoRA | r=8，alpha=16，q/k/v/o attention 投影 |
+| Rollout | 6 个独立问题 × 每题 4 个回答；采样结果复用 2 次更新 |
+| 生成参数 | temperature=0.8，prompt/completion 上限均为 1024 Token |
+| 优化参数 | AdamW，学习率 1e-5，KL 系数 0.04，训练种子 42 |
+| 奖励 | GSM8K 训练使用 V1 数值与末尾 boxed 核验（正式评估 V2 主判分）；MATH 隔离 Math-Verify 符号判分 |
+| 显存适配 | BF16、SDPA、梯度检查点、微批梯度累积 |
 
-固定SFT → G=4 Rollout → 严格奖励 → 可选在线筛选/补采 → 相对优势 → TRL裁剪目标与KL → LoRA更新 → 冻结评测。每批旧概率复用两次，参考策略为独立冻结的同一SFT副本。
+```mermaid
+flowchart TD
+    A[混合训练池] --> B[多题组 Rollout]
+    B --> C[答案验证与原始奖励]
+    C --> D{动态筛选开启且组内奖励一致?}
+    D -->|是| B
+    D -->|否| E[可选长度奖励与组内优势]
+    E --> F[TRL 策略损失与 KL]
+    F --> G[LoRA 更新与检查点]
+    G --> B
+    G --> H[冻结后独立评测]
+```
 
-- **GRPO：** 同题生成4个回答，组内标准化优势，固定旧策略概率复用两次更新，并以独立冻结的SFT模型提供KL参考。
-- **Clip-Higher：** 将上侧裁剪epsilon从0.20调至0.28，下侧保持0.20。
-- **Dynamic Sampling：** 依据原始二元正确性在线筛除无差异组，在次数与Token预算内补采；预算耗尽则在下一次优化器更新前停止。
-- **Token损失与长度奖励：** 使用优化器批次全局有效Token分母，核对梯度累积缩放；对超过96 Token的回答施加线性惩罚，训练长度上限128 Token。
+项目使用 TRL 0.23.1 的原生策略损失、优化更新与检查点机制，自定义多题 rollout、奖励核验、动态拒绝/补采、长度整形、诊断及冻结评测。独立公式与审计用于核对计算语义，不将本实验描述为从零实现完整 GRPO 训练框架。
 
-LoRA配置为r=8、alpha=16，作用于q/k/v/o投影，共2,293,760个可训练参数。使用BF16、SDPA、梯度检查点和微批梯度累积适配单卡；未采用量化、vLLM或分布式训练。
+## 3. GRPO / DAPO 消融与训练诊断
 
-## 数据和协议
+所有分支从同一已验证的 GRPO50 检查点继续训练，原生恢复 adapter、优化器、scheduler、RNG。GRPO 基线保留 100/200 步两个终点；分支按相同终止步数分析，不把 100 步与 200 步的差异归因于单一机制。
 
-原v1统计题900条、28个模板族，按模板族划分SFT/RL/validation/test，标准答案由确定程序计算并独立校验。GSM8K官方train共7473条，固定版本与来源指纹。主SFT使用GSM1000条、统计200条，训练300步后导出验证loss选中的150步。RL共同池400题：GSM300、统计100。
-
-最终评测400题：封存统计200题全部保留，另含GSM8K train的reserved题200道，**不是官方GSM8K test成绩**。相关数学结构出现在历史扩展开发中，不宣称完全未知结构泛化。原100题只作开发使用。最终评测后停止调参。
-
-所有模型使用同一官方Non-thinking模板、256 Token、temperature=0.7、top_p=1、top_k=0、batch=4，每题采样一次。严格正确率、数值正确率、格式有效率、截断与成本分开记录。没有pass@8结果。
-
-## 实验设计
-
-| 组别 | 变化 | 实际更新步数 |
+| 分支 | 处理变量 | 累计更新 |
 |---|---|---:|
-| E0 | Vanilla GRPO，回答归一化，对称裁剪 | 100 |
-| E1 | 仅上裁剪epsilon 0.20→0.28 | 100 |
-| E2 | 仅在线Dynamic Sampling | 30，达到预定补采上限停止 |
-| E3 | 仅全局有效Token归一化 | 100 |
-| E4 | 四机制组合，包括超长奖励 | 100 |
+| Vanilla GRPO | 对称裁剪、回答级损失 | 200 |
+| Clip-Higher | 上侧裁剪阈值 0.20 → 0.28，下侧不变 | 200 |
+| Dynamic Sampling | 过滤原始奖励全同组，按数据域与难度预算补采 | 100 |
+| Token-level Loss | 使用 TRL 原生 token 归一化损失 | 200 |
+| 完整 DAPO-style | 上述三项 + 896–1024 Token 超长软惩罚 | 100 |
 
-各组固定初始SFT、RL池、LoRA、优化器、学习率1e-5与KL系数0.04；E4保留共同KL，是受控四机制适配，不是论文去KL的大规模配方。五组共同30步公平比较，四个100步终点另列。生成成本受限比较按Token而非准确率选择保存检查点，明确离散预算差。
+### 机制收益和实际成本
 
-## 真实结果
-
-| 模型 | 全部400题 | GSM train-reserved/200 | 统计/200 |
+| 50→100 步等更新对照 | GRPO | Dynamic Sampling | 完整 DAPO |
 |---|---:|---:|---:|
-| Base | 9/400 (2.25%) | 8 | 1 |
-| SFT | 64/400 (16.00%) | 61 | 3 |
-| E0_step100 | 76/400 (19.00%) | 75 | 1 |
-| E1_step100 | 80/400 (20.00%) | 78 | 2 |
-| E2_step30 | 78/400 (19.50%) | 75 | 3 |
-| E3_step100 | 81/400 (20.25%) | 75 | 6 |
-| E4_step100 | 84/400 (21.00%) | 81 | 3 |
+| 进入更新的混合奖励组 | 71/150 | 150/150 | 150/150 |
+| 全部生成 Token（含丢弃） | 199,001 | 426,086 | 466,826 |
+| 每有效组生成 Token | 2,802.83 | 2,840.57 | 3,112.17 |
 
-E4相对Vanilla点估计 **+2.00 pts**，题目级配对Bootstrap 95%区间[-1.25,5.25] pts跨0，不能宣称DAPO显著优于GRPO。E4相对SFT点估计 **+5.00 pts**，未调整区间[1.75,8.50] pts；14项探索性比较的Holm校正后p=0.0717，单种子不支持跨seed稳健结论。
+Clip-Higher 在 50→200 步的上侧实际裁剪均值由 0.03910% 降至 0.01778%，相对降低 54.53%，但末窗策略熵未改善。基线前/后 10 步熵由 0.1437 降至 0.1142，零方差组窗口峰值 66.67%。这些是实测训练诊断，不构成参考项目所述熵坍塌或探索能力改善的充分证据。
 
-E4接受训练的有效组比例100%，E0为38%，但总生成Token为44,832与16,157，约2.77倍。E1上侧有效裁剪仅约0.0096%，E4有53个接受回答触发长度惩罚。统计正确率仍低，实验结论采用机制分析路线，不包装成全面数学能力提升。
+完整 DAPO-style 保留共同 KL 系数以控制变量，不是论文大规模去 KL 的全部配方；长度整形仅在组合分支启用，尚无独立长度消融。完整 DAPO 在 MATH Pass@8 相对 GRPO100 下降 5.71pp。当前单种子、有限题数和算力条件不足以证明 DAPO 全面优于 GRPO。
 
-![真实训练奖励](reports/ablation_round1/figures/01_reward.png)
-![有效组与成本](reports/ablation_round1/figures/03_effective_groups.png)
-![GSM留出准确率](reports/ablation_round1/figures/06_gsm8k_accuracy.png)
-![配对区间](reports/ablation_round1/figures/11_paired_intervals.png)
+## 4. 项目结构与运行入口
 
-完整12检查点表、训练与成本曲线、Wilson区间、配对Bootstrap、McNemar与Holm校正见[实验报告](reports/ablation_round1/final_report.md)。完整原始回答保存在本地outputs/ablation_evaluation_round1，训练日志与代码快照保存在本地outputs/runs，未随公开仓库分发。
-
-成本口径：汇总图与CSV的检查点Token列只累计至对应检查点；完整运行成本还包含后续尝试。E2第30步为17,876 Token，加上停止前未进入新更新的2,733 Token补采，合计20,609 Token。
-
-## 项目结构
-
-| 路径 | 内容 |
+| 路径 | 职责 |
 |---|---|
-| `configs/` | 模型、数据、SFT、GRPO及E0–E4实验配置 |
-| `src/data/`、`src/rewards/` | 数据生成/划分、独立答案校验与严格数值奖励 |
-| `src/models/`、`src/training/` | 模型加载、LoRA、SFT、GRPO和DAPO-style机制 |
-| `src/evaluation/` | 冻结评测、逐题保存、诊断与配对统计 |
-| `scripts/` | 数据准备、训练、评测与报告入口 |
-| `tests/` | 判题、损失、采样预算与评测协议检查 |
-| `docs/` | 架构、算法协议和运行指南 |
-| `reports/ablation_round1/` | 真实结果JSON/CSV、实验报告、11张图及错误样例 |
+| `configs/` | 模型 revision、训练、数据与实验配置 |
+| `src/data/` | GSM8K/MATH 数据准备、答案候选与题面去重 |
+| `src/rewards/` | 数值、boxed、符号判分及技术异常处理 |
+| `src/training/` | 多题组 GRPO、DAPO 适配、奖励整形及损失诊断 |
+| `src/evaluation/` | 逐题预测、指标、固定面板与统计分析 |
+| `scripts/53–68*.py` | 正式混合数据实验的分阶段运行入口 |
+| `tests/` | 奖励、采样、训练损失和评估协议回归检查 |
+| `docs/`、`reports/` | 复现指南、原理讲解、正式与历史实验报告 |
+| `data/`、`outputs/` | 本地数据、权重、评估原始记录及运行快照（不随 Git 分发） |
 
-## 安装与数据准备
+环境为 Windows、Python 3.13、PyTorch 2.8.0+cu128、Transformers 4.57.1、TRL 0.23.1、PEFT 0.17.1、Accelerate 1.10.1。依赖见 `requirements.lock.windows-py313-cu128.txt`；Math-Verify 使用单独的 CPU 虚拟环境。
 
-环境：Windows、Python 3.13、PyTorch 2.8.0+cu128、Transformers 4.57.1、TRL 0.23.1、PEFT 0.17.1、Accelerate 1.10.1。依赖锁文件为requirements.lock.windows-py313-cu128.txt；安装与基础训练见docs/training_guide.md。模型权重和虚拟环境不提交。
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cu128
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m pip check
-.\.venv\Scripts\python.exe scripts/00_validate_configs.py
-.\.venv\Scripts\python.exe scripts/03_prepare_data.py --statistics full --gsm8k
-```
-
-模型固定为`Qwen/Qwen3-0.6B`的指定revision，见[模型配置](configs/model.yaml)。默认缓存为`D:/AIModels/HuggingFace`，新机器可按实际磁盘修改`model.hf_home`。GSM8K只获取官方train；统计题按模板族划分，不以模型答题成败筛选数据。
-
-## 训练与评测
-
-以下是已有模型缓存及数据时的SFT入口；新机器缺少缓存时，先按[运行指南](docs/training_guide.md)下载模型。
+正式阶段入口如下（需已准备本地数据、前序开发记录及共同 GRPO50 检查点；**不能在新克隆仓库里跳过前序阶段直接执行**）：
 
 ```powershell
-.\.venv\Scripts\python.exe scripts/05_train_sft.py --config configs/sft_local.yaml
+.\.venv\Scripts\python.exe scripts/62_scale_mixed_grpo.py run --target 100
+.\.venv\Scripts\python.exe scripts/62_scale_mixed_grpo.py run --target 200
+.\.venv\Scripts\python.exe scripts/63_run_mixed_clip_higher.py run
+.\.venv\Scripts\python.exe scripts/64_run_mixed_dynamic_sampling.py run
+.\.venv\Scripts\python.exe scripts/65_run_mixed_token_loss.py run
+.\.venv\Scripts\python.exe scripts/66_run_mixed_full_dapo.py run
+.\.venv\Scripts\python.exe scripts/67_evaluate_frozen_gsm8k.py run --suite all
+.\.venv\Scripts\python.exe scripts/68_evaluate_frozen_math.py run --suite all
 ```
 
-SFT完成后，从新生成的`adapter_metadata.json`读取真实适配器路径与哈希，更新`configs/grpo.yaml`的共同初始化；数据指纹也需与实际准备版本一致。配置保留原实验身份，不能将缺失的历史检查点视为已下载，也不能伪造哈希绕过检查。
+已完成的本地实验应保留原始产物，不必重新训练。全阶段依赖、环境恢复和证据位置见[复现指南](docs/mixed_reproduction_guide.md)。最终结果的原始 JSON、权重身份、逐题回答及训练轨迹均保存在 `outputs/`，仓库发布范围仅包括源代码、配置及筛选后的汇总报告；完整重新审计需要本地原始产物。
 
-**产物范围：** 公开仓库提供代码、配置、报告、CSV、结果JSON、图表和少量错误样例。完整处理后数据、评测JSONL、冻结计划、训练日志与模型/适配器检查点保留本地。克隆仓库即可阅读结果；执行完整审计、重新评测或重建报告，需要先准备对应原始产物，不能仅凭公开结果JSON重建审计证据。以下命令面向原实验的完整本地环境；新机器准备步骤见[运行指南](docs/training_guide.md)。
+## 5. 参考与第三方来源
 
-```powershell
-.venv\Scripts\python.exe scripts/07_train_grpo.py --config configs/ablations/E0_100.yaml
-.venv\Scripts\python.exe scripts/24_run_ablations.py --status
-.venv\Scripts\python.exe scripts/26_evaluate_ablations.py --execute
-.venv\Scripts\python.exe scripts/27_finalize_ablation_report.py
-```
+- [DAPO 论文](https://arxiv.org/abs/2503.14476) / [DAPO 官方项目](https://dapo-sia.github.io/)
+- [TRL](https://huggingface.co/docs/trl/v0.23.1/grpo_trainer)、[Open-R1](https://github.com/huggingface/open-r1)、[Qwen2.5-Math](https://github.com/QwenLM/Qwen2.5-Math)
+- [第三方来源与贡献说明](THIRD_PARTY_NOTICES.md)、[第三方许可证](THIRD_PARTY_LICENSES/)
 
-训练日志自动保存，批量运行入口提供中文进度；评测可中断后用同一命令续跑。已有完整运行会保留，配置、代码、数据或权重改变时应建立新实验版本。完整运行与迁移说明见[运行指南](docs/training_guide.md)。
-
-## 验证与局限
-
-覆盖严格奖励边界、不同长度和Padding损失、实际TRL梯度累积、补采预算与停止、生成配置回退、冻结测试ID及配对统计。所有正式运行有224个LoRA张量变化与重载证据；Vanilla与E4短程恢复通过同机逐位一致性校验。
-
-局限包括单训练种子、每题单样本、较弱统计迁移、E2提前停止、成本匹配存在离散剩余、缺少独立E5长度消融，以及共享模板相关性。没有证实熵坍塌，也没有证明Clip-Higher单独改善探索。项目达到预算受限机制分析目标后停止扩展，不用最终测试集继续优化。
-
-参考：[TRL 0.23.1](https://huggingface.co/docs/trl/v0.23.1/grpo_trainer)、[Open-R1](https://github.com/huggingface/open-r1)、[Qwen2.5-Math](https://github.com/QwenLM/Qwen2.5-Math)、[DAPO官方项目](https://dapo-sia.github.io/)、[论文](https://arxiv.org/abs/2503.14476)。
+历史探索与未通过的实验保留在 [历史 README](README.history.md) 及各阶段报告中，不与本轮独立测试混合比较。

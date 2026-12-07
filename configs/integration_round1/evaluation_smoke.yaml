@@ -1,0 +1,8 @@
+{
+  "extends": "../evaluation.yaml",
+  "experiment": {"name": "opensource_independent_eval_smoke"},
+  "evaluation": {"statistics_per_task": 0, "gsm8k_count": 2, "max_examples": 2,
+                 "max_new_tokens": 128, "batch_size": 2, "top_p": 1.0, "top_k": 0,
+                 "default_mode": "non-thinking"},
+  "resources": {"max_evaluation_seconds": 90}
+}

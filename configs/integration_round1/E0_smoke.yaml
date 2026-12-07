@@ -1,0 +1,5 @@
+{
+  "extends": "../ablations/E0_smoke.yaml",
+  "experiment": {"name": "opensource_e0_smoke"},
+  "resources": {"max_train_seconds": 90}
+}
